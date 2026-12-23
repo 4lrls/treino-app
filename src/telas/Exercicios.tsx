@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from 'react'
 import { Mapa } from '../componentes/Mapa'
 import { EXERCICIOS, exercicio, POR_ID } from '../data/exercicios'
+import { MOB_POR_ID, MOBILIDADE } from '../data/mobilidade'
 import { MUSCULOS, type Musculo } from '../data/musculos'
-import { ANIMACOES } from '../personagem/poses'
 
 const Palco = lazy(() => import('../personagem/Palco'))
 
@@ -13,19 +13,25 @@ export function Exercicios() {
     <>
       <header className="topo"><h1>Exercícios</h1></header>
       <label className="filtro">Músculo<select value={m} onChange={e => setM(e.target.value as Musculo)}><option value="">Todos</option>{Object.entries(MUSCULOS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-      <ul className="lista">{lista.map(x => <li key={x.id}><a href={`#/exercicio/${x.id}`}>{x.nome}</a><span>{ANIMACOES[x.id] ? 'com animação' : x.principais.map(p => MUSCULOS[p]).join(', ')}</span></li>)}</ul>
+      <ul className="lista">{lista.map(x => <li key={x.id}><a href={`#/exercicio/${x.id}`}>{x.nome}</a><span>{x.principais.map(p => MUSCULOS[p]).join(', ')}</span></li>)}</ul>
+      {!m && (['aquecimento', 'alongamento'] as const).map(t => <section key={t}><h2>{t === 'aquecimento' ? 'Aquecimento' : 'Alongamento'}</h2><ul className="lista">{MOBILIDADE.filter(x => x.tipo === t).map(x => <li key={x.id}><a href={`#/exercicio/${x.id}`}>{x.nome}</a><span>{x.dose}</span></li>)}</ul></section>)}
     </>
   )
 }
 
 export function Detalhe({ id }: { id: string }) {
+  const mob = MOB_POR_ID.get(id)
+  if (mob) return <>
+    <header className="topo"><button className="texto" onClick={() => history.back()}>Voltar</button><h1>{mob.nome}</h1><p>{mob.dose}</p></header>
+    <Suspense fallback={<div className="palco"><div className="cena" /></div>}><Palco key={id} id={id} nome={mob.nome} principais={mob.musculos} secundarios={[]} /></Suspense>
+    <p><i className="c1 bola" />{mob.tipo === 'alongamento' ? 'Alonga' : 'Prepara'}: {mob.musculos.map(p => MUSCULOS[p]).join(', ')}</p>
+    <h2>Como fazer</h2><ol className="passos">{mob.passos.map(p => <li key={p}>{p}</li>)}</ol><h2>Erros comuns</h2><ul>{mob.erros.map(p => <li key={p}>{p}</li>)}</ul></>
   if (!POR_ID.has(id)) return <><header className="topo"><h1>Exercício não encontrado</h1></header><a href="#/exercicios">Ver todos</a></>
   const x = exercicio(id)
   return (
     <>
       <header className="topo"><button className="texto" onClick={() => history.back()}>Voltar</button><h1>{x.nome}</h1><p>{x.equipamento}</p></header>
-      {ANIMACOES[id] ? <Suspense fallback={<div className="palco"><div className="cena" /></div>}><Palco key={id} id={id} nome={x.nome} principais={x.principais} secundarios={x.secundarios} /></Suspense>
-        : <p className="nota">A animação deste exercício ainda não está pronta.</p>}
+      <Suspense fallback={<div className="palco"><div className="cena" /></div>}><Palco key={id} id={id} nome={x.nome} principais={x.principais} secundarios={x.secundarios} /></Suspense>
       <div className="musculos">
         <Mapa principais={x.principais} secundarios={x.secundarios} />
         <dl><dt><i className="c1" />Principal</dt><dd>{x.principais.map(p => MUSCULOS[p]).join(', ')}</dd>

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Musculo } from '../data/musculos'
 import { criarCasca, type Casca, type Volume } from './casca'
-import type { Pose, V3 } from './poses'
+import type { Animacao, Pose, V3 } from './poses'
 
 const rad = THREE.MathUtils.degToRad
 const COR = {
@@ -225,49 +225,84 @@ export class Personagem {
     return { fim, dobra: 1 - d / (a + b) }
   }
 
-  posar(p: Pose, onde?: 'maos' | 'costas', punho?: boolean) {
+  posar(p: Pose, an: Pick<Animacao, 'mochila' | 'punho' | 'bagagem'> = {}) {
     this.pelve.position.set(...p.quadril)
-    this.pelve.rotation.x = rad(p.inclina)
-    this.lombar.rotation.x = rad(p.coluna ?? 0); this.torax.rotation.x = rad(p.peito ?? 0); this.pescoco.rotation.x = rad(p.cabeca ?? 0)
+    this.pelve.rotation.set(rad(p.inclina), rad(p.torcao ?? 0), 0)
+    this.lombar.rotation.x = rad(p.coluna ?? 0)
+    this.torax.rotation.set(rad(p.peito ?? 0), rad(p.giroTorax ?? 0), 0)
+    this.pescoco.rotation.x = rad(p.cabeca ?? 0)
     this.raiz.updateMatrixWorld(true)
     const inv = this.raiz.matrixWorld.clone().invert()
     for (const L of this.lados) {
-      const esp = (a: V3) => new THREE.Vector3(a[0] * L.s, a[1], a[2])
-      const local = (o: THREE.Object3D, a: V3) => o.localToWorld(esp(a)).applyMatrix4(inv)
-      const m = this.membro(L.braco, L.ante, local(this.torax, OMBRO), esp(p.mao), esp(p.cotovelo), BRACO, ANTE, -1)
-      const k = THREE.MathUtils.clamp(m.dobra * 1.6, 0, 1)
-      L.malhaBraco.morphTargetInfluences![0] = k
-      L.aberta.visible = !punho; L.punho.visible = !!punho
-      const n = this.membro(L.coxa, L.canela, local(this.pelve, QUADRIL), esp(p.pe), esp(p.joelho), COXA, CANELA, 1)
-      // mão: dedos em -Y, palma em +Z
-      const y = esp(p.dedos).normalize().negate(), z = esp(p.palma); z.addScaledVector(y, -z.dot(y)).normalize()
-      L.mao.position.copy(m.fim); L.mao.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z))
-      // pé: ponta em +Z, sola em -Y
-      const f = esp(p.ponta).normalize(); const cima = Math.abs(f.y) > 0.7 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0)
-      const up = cima.addScaledVector(f, -cima.dot(f)).normalize()
-      L.pe.position.copy(n.fim); L.pe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, f), up, f))
+      const proprio = L.s === -1 && p.dir ? p.dir : undefined
+      // o que não foi descrito para o lado direito é espelhado do esquerdo
+      const v = (k: 'mao' | 'pe' | 'cotovelo' | 'joelho' | 'dedos' | 'palma' | 'ponta' | 'cima') =>
+        proprio?.[k] ? new THREE.Vector3(...proprio[k]!) : p[k] ? new THREE.Vector3(p[k]![0] * L.s, p[k]![1], p[k]![2]) : undefined
+      const n = (k: 'giro' | 'dobraMao' | 'tornozelo') => proprio?.[k] ?? p[k]
+      const local = (o: THREE.Object3D, a: V3) => o.localToWorld(new THREE.Vector3(a[0] * L.s, a[1], a[2])).applyMatrix4(inv)
+      let mao = v('mao')!
+      if (proprio ? proprio.maoNoTorax ?? p.maoNoTorax : p.maoNoTorax) mao = this.torax.localToWorld(mao).applyMatrix4(inv)
+      const m = this.membro(L.braco, L.ante, local(this.torax, OMBRO), mao, v('cotovelo')!, BRACO, ANTE, -1)
+      L.malhaBraco.morphTargetInfluences![0] = THREE.MathUtils.clamp(m.dobra * 1.6, 0, 1)
+      L.aberta.visible = !an.punho; L.punho.visible = !!an.punho
+      const q = this.membro(L.coxa, L.canela, local(this.pelve, QUADRIL), v('pe')!, v('joelho')!, COXA, CANELA, 1)
+      // mão: dedos em -Y, palma em +Z; sem direção explícita, segue o antebraço
+      L.mao.position.copy(m.fim)
+      const dedos = v('dedos')
+      if (dedos && n('giro') === undefined) {
+        const y = dedos.normalize().negate(), z = v('palma')!; z.addScaledVector(y, -z.dot(y)).normalize()
+        L.mao.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z))
+      } else L.mao.quaternion.copy(L.ante.quaternion).multiply(girar('y', -L.s * (n('giro') ?? 90))).multiply(girar('x', -(n('dobraMao') ?? 0)))
+      // pé: ponta em +Z, sola em -Y; `tornozelo` segue a canela (0 = pé em ângulo reto, positivo = ponta esticada)
+      L.pe.position.copy(q.fim)
+      const t = n('tornozelo')
+      if (t !== undefined) L.pe.quaternion.copy(L.canela.quaternion).multiply(girar('x', t))
+      else {
+        const f = v('ponta')!.normalize(), cima = v('cima') ?? (Math.abs(f.y) > 0.7 ? new THREE.Vector3(0, 0, f.y > 0 ? -1 : 1) : new THREE.Vector3(0, 1, 0))
+        const up = cima.addScaledVector(f, -cima.dot(f)).normalize()
+        L.pe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, f), up, f))
+      }
     }
+    const onde = an.mochila, b = p.bagagem ?? an.bagagem ?? {}
     this.mochila.visible = !!onde
-    if (onde === 'costas') {
-      this.mochila.position.copy(this.torax.localToWorld(new THREE.Vector3(0, 0.06, -0.19)).applyMatrix4(inv))
-      this.mochila.quaternion.copy(this.pelve.quaternion).multiply(this.lombar.quaternion).multiply(this.torax.quaternion)
-    } else if (onde === 'maos') {
-      const [a, b] = this.lados.map(l => l.mao.position)
-      this.mochila.position.copy(a).add(b).multiplyScalar(0.5).add(new THREE.Vector3(0, -0.255, 0))
-      this.mochila.quaternion.identity()
+    if (onde === 'costas' || onde === 'peito') {
+      this.mochila.position.copy(this.torax.localToWorld(onde === 'costas' ? new THREE.Vector3(0, 0.06, -0.19) : new THREE.Vector3(0, 0.05, 0.185)).applyMatrix4(inv))
+      this.torax.getWorldQuaternion(this.mochila.quaternion)
+    } else if (onde) {
+      const [a, d] = this.lados.map(l => l.mao.position)
+      if (onde === 'fixa') this.mochila.position.set(0, 0, 0)
+      else if (onde === 'maoE') this.mochila.position.copy(a)
+      else this.mochila.position.copy(a).add(d).multiplyScalar(0.5)
+      this.mochila.position.add(new THREE.Vector3(...(b.p ?? [0, -0.255, 0])))
+      this.mochila.quaternion.copy(girar('x', b.gira ?? 0))
     }
     for (const o of this.mochila.children) if (o.name === 'alcas') o.visible = onde === 'costas'
+    this.raiz.updateMatrixWorld(true)
+  }
+
+  /** mãos esquerda e direita, onde os acessórios são presos */
+  get maos() { return this.lados.map(l => l.mao) }
+  get pes() { return this.lados.map(l => l.pe) }
+  /** pontos extremos do corpo, para enquadrar a câmera */
+  extremos(): THREE.Vector3[] {
+    const w = (o: THREE.Object3D, y: number, z = 0) => o.localToWorld(new THREE.Vector3(0, y, z))
+    return [w(this.pescoco, 0.3), w(this.pescoco, 0.1), w(this.pelve, 0), ...this.lados.flatMap(l => [w(l.mao, -0.12), w(l.pe, -0.07, 0.15), w(l.pe, -0.07, -0.05), w(l.canela, 0), w(l.ante, 0)]), ...(this.mochila.visible ? [w(this.mochila, 0.2), w(this.mochila, -0.2)] : [])]
   }
 
   liberar() { this.raiz.traverse(o => { if (o instanceof THREE.Mesh) { if (o.geometry !== ESFERA) o.geometry.dispose(); (o.material as THREE.Material).dispose() } }) }
 }
 
-const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-export function interpolar(a: Pose, b: Pose, t: number): Pose {
-  const n = (x = 0, y = 0) => x + (y - x) * t
-  return {
-    quadril: mix(a.quadril, b.quadril, t), inclina: n(a.inclina, b.inclina), coluna: n(a.coluna, b.coluna), peito: n(a.peito, b.peito), cabeca: n(a.cabeca, b.cabeca),
-    mao: mix(a.mao, b.mao, t), pe: mix(a.pe, b.pe, t), cotovelo: mix(a.cotovelo, b.cotovelo, t), joelho: mix(a.joelho, b.joelho, t),
-    dedos: mix(a.dedos, b.dedos, t), palma: mix(a.palma, b.palma, t), ponta: mix(a.ponta, b.ponta, t),
+const girar = (eixo: 'x' | 'y', graus: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(+(eixo === 'x'), +(eixo === 'y'), 0), rad(graus))
+
+/** Mistura duas poses campo a campo. Número ausente vale 0; direção ausente usa a da outra pose. */
+export function interpolar<T>(a: T, b: T, t: number): T {
+  if (typeof a === 'number' || typeof b === 'number') { const x = (a as number) ?? 0, y = (b as number) ?? 0; return (x + (y - x) * t) as T }
+  if (a == null || b == null) return a ?? b
+  if (Array.isArray(a)) return a.map((x, i) => interpolar(x, (b as unknown[])[i], t)) as T
+  if (typeof a === 'object') {
+    const o: Record<string, unknown> = {}
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b as object)])) o[k] = interpolar((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], t)
+    return o as T
   }
+  return t < 0.5 ? a : b
 }

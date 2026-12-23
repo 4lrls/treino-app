@@ -14,7 +14,7 @@ export interface Dia {
   data: string; semana: number; fase: string; leve: boolean
   sessao: Sessao; titulo: string; corrida?: 'leve' | 'principal'; itens: Item[]; aviso?: string
 }
-export interface Opcoes { diaJogo?: number | null; trocas?: Record<string, string> }
+export interface Opcoes { diaJogo?: number | null; trocas?: Record<string, string>; semanaLeve?: string; extras?: Record<string, number> }
 
 export const TITULOS: Record<Sessao, string> = {
   superiorA: 'Superior A · peito, ombro e braços', superiorB: 'Superior B · costas e braços',
@@ -55,11 +55,12 @@ export function diaDoPrograma(data: string, op: Opcoes = {}): Dia {
   const comJogo = futebol && op.diaJogo != null
   let sessao = comJogo ? APOS_JOGO[(ds - op.diaJogo! + 7) % 7] : FERIAS[ds]
   if (futebol && sessao === 'corridaBracos') sessao = 'corrida'
-  const leve = LEVES.includes(semana)
+  const leve = LEVES.includes(semana) || (!!op.semanaLeve && segundaDaSemana(data) === op.semanaLeve)
   const col = semana <= 4 ? 1 : semana <= 12 ? 2 : 3
   const itens = (TREINOS[sessao] ?? []).map((l): Item => {
     let n = l[col] as number
     if (futebol && BRACOS.has(l[0])) n += 1
+    if (semana >= 1) n += op.extras?.[l[0]] ?? 0
     if (semana < 1) n = Math.min(n, 2)
     else if (leve) n = Math.ceil(n * 0.6)
     return { original: l[0], id: op.trocas?.[l[0]] ?? l[0], series: n }
@@ -109,4 +110,16 @@ export function descreverCorrida(etapa: number, tipo: 'leve' | 'principal') {
     return `${vezes} vezes: ${x.correr} min correndo + ${x.andar} min andando`
   }
   return `${tipo === 'leve' ? Math.round(x.correr * 0.7) : x.correr} min sem parar`
+}
+
+export interface Segmento { tipo: 'andar' | 'correr'; seg: number; nome: string }
+/** Corrida guiada: 5 min andando, os intervalos e 3 min andando no fim. */
+export function segmentos(etapa: number, tipo: 'leve' | 'principal'): Segmento[] {
+  const x = CORRIDA[etapa], s: Segmento[] = [{ tipo: 'andar', seg: 300, nome: 'Aquecer andando' }]
+  if (x.andar) {
+    const vezes = tipo === 'leve' ? Math.max(2, Math.round(x.vezes * 0.7)) : x.vezes
+    for (let i = 1; i <= vezes; i++) { s.push({ tipo: 'correr', seg: x.correr * 60, nome: `Correr ${i} de ${vezes}` }); if (i < vezes) s.push({ tipo: 'andar', seg: x.andar * 60, nome: 'Andar' }) }
+  } else s.push({ tipo: 'correr', seg: (tipo === 'leve' ? Math.round(x.correr * 0.7) : x.correr) * 60, nome: 'Correr' })
+  s.push({ tipo: 'andar', seg: 180, nome: 'Soltar andando' })
+  return s
 }

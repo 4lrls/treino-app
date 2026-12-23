@@ -3,20 +3,15 @@ import { alternativas, exercicio } from '../data/exercicios'
 import { diaDoPrograma, versaoCurta, type Item } from '../data/programa'
 import { salvar } from '../lib/banco'
 import { sugestao, type Serie } from '../lib/progressao'
-import { mudarPerfil, usePerfil, useRegistros } from '../lib/uso'
+import { bip, prepararSom } from '../lib/som'
+import { mudarPerfil, usePerfil, useRegistros, useTelaAcesa } from '../lib/uso'
 
 export function Fazer({ data }: { data: string }) {
   const perfil = usePerfil(), dia = diaDoPrograma(data, perfil)
   const [curta, setCurta] = useState(false)
   const [descanso, setDescanso] = useState<{ fim: number; total: number } | null>(null)
   const itens = curta ? versaoCurta(dia.itens) : dia.itens
-  // a tela fica acesa durante o treino, quando o navegador permite
-  useEffect(() => {
-    let t: WakeLockSentinel | undefined, vivo = true
-    const pedir = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then(x => { if (vivo) t = x; else x.release() }).catch(() => {}) }
-    pedir(); document.addEventListener('visibilitychange', pedir)
-    return () => { vivo = false; t?.release(); document.removeEventListener('visibilitychange', pedir) }
-  }, [])
+  useTelaAcesa()
   return (
     <>
       <header className="topo"><a href="#/">Voltar</a><h1>{dia.titulo}</h1></header>
@@ -44,6 +39,7 @@ function Exercicio({ item, data, aoDescansar }: { item: Item; data: string; aoDe
     return s ? String(s[c]).replace('.', ',') : c === 'reps' ? String(x.faixa[0]) : c === 'carga' ? '0' : '2'
   }
   const gravar = async (k: number) => {
+    prepararSom()
     const num = (c: keyof Serie) => Math.max(0, Number(valor(k, c).replace(',', '.')) || 0)
     const novas = [...feitas]; novas[k] = { reps: num('reps'), carga: x.carga ? num('carga') : 0, reserva: x.salto ? 0 : num('reserva') }
     const nova = k >= feitas.length
@@ -96,8 +92,8 @@ function Descanso({ fim, total, fechar }: { fim: number; total: number; fechar: 
     const i = setInterval(() => {
       const r = Math.ceil((fim - Date.now()) / 1000); setResta(r)
       if (r <= 0 && !avisou.current) {
-        avisou.current = true; navigator.vibrate?.(300)
-        try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); g.gain.value = 0.15; o.frequency.value = 660; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.35); o.onended = () => a.close() } catch { /* sem som */ }
+        avisou.current = true
+        bip(1)
       }
       if (r < -8) fechar()
     }, 250)

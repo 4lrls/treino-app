@@ -1,0 +1,82 @@
+// Valores por 100 g da TACO (NEPA/Unicamp, 4ª edição), via marcelosanto/tabela_taco (MIT). Ver AVISOS.md.
+export interface Alimento { id: number; nome: string; medida: string; gramas: number; kcal: number; prot: number; gord: number; carb: number }
+
+const a = (id: number, nome: string, medida: string, gramas: number, kcal: number, prot: number, gord: number, carb: number): Alimento => ({ id, nome, medida, gramas, kcal, prot, gord, carb })
+
+export const ALIMENTOS: Alimento[] = [
+  a(3, 'Arroz branco cozido', 'colher de sopa cheia', 25, 128, 2.5, 0.2, 28.1),
+  a(1, 'Arroz integral cozido', 'colher de sopa cheia', 25, 124, 2.6, 1.0, 25.8),
+  a(561, 'Feijão carioca cozido', 'concha', 100, 76, 4.8, 0.5, 13.6),
+  a(567, 'Feijão preto cozido', 'concha', 100, 77, 4.5, 0.5, 14.0),
+  a(577, 'Lentilha cozida', 'concha', 100, 93, 6.3, 0.5, 16.3),
+  a(40, 'Macarrão (peso cru)', 'prato médio', 80, 371, 10.0, 1.3, 77.9),
+  a(129, 'Mandioca cozida', 'pedaço médio', 100, 125, 0.6, 0.3, 30.1),
+  a(88, 'Batata-doce cozida', 'unidade média', 130, 77, 0.6, 0.1, 18.4),
+  a(91, 'Batata inglesa cozida', 'unidade média', 130, 52, 1.2, 0, 11.9),
+  a(131, 'Farofa de mandioca', 'colher de sopa', 15, 406, 2.1, 9.1, 80.3),
+  a(122, 'Farinha de mandioca torrada', 'colher de sopa', 15, 365, 1.2, 0.3, 89.2),
+  a(533, 'Cuscuz de milho', 'fatia média', 135, 113, 2.2, 0.7, 25.3),
+  a(45, 'Milho verde em lata', 'colher de sopa', 25, 98, 3.2, 2.4, 17.1),
+  a(53, 'Pão francês', 'unidade', 50, 300, 8.0, 3.1, 58.6),
+  a(52, 'Pão de forma integral', 'fatia', 25, 253, 9.4, 3.7, 49.9),
+  a(140, 'Pão de queijo', 'unidade média', 40, 363, 5.1, 24.6, 34.2),
+  a(551, 'Tapioca com manteiga', 'unidade média', 80, 348, 0.1, 10.9, 63.6),
+  a(7, 'Aveia em flocos', 'colher de sopa', 15, 394, 13.9, 8.5, 66.6),
+  a(488, 'Ovo cozido', 'unidade', 50, 146, 13.3, 9.5, 0.6),
+  a(490, 'Ovo frito', 'unidade', 50, 240, 15.6, 18.6, 1.2),
+  a(410, 'Peito de frango grelhado', 'filé médio', 120, 159, 32.0, 2.5, 0),
+  a(413, 'Sobrecoxa sem pele assada', 'unidade', 65, 233, 29.2, 12.0, 0),
+  a(377, 'Patinho grelhado', 'bife médio', 100, 219, 35.9, 7.3, 0),
+  a(326, 'Carne moída (acém) cozida', 'colher de sopa cheia', 30, 212, 26.7, 10.9, 0),
+  a(371, 'Músculo cozido', 'porção', 100, 194, 31.2, 6.7, 0),
+  a(432, 'Lombo de porco assado', 'fatia', 80, 210, 35.7, 6.4, 0),
+  a(429, 'Bisteca de porco grelhada', 'unidade', 90, 280, 28.9, 17.4, 0),
+  a(277, 'Atum em óleo', 'lata drenada', 120, 166, 26.2, 6.0, 0),
+  a(319, 'Sardinha em óleo', 'lata drenada', 85, 285, 15.9, 24.0, 0),
+  a(301, 'Merluza assada', 'filé', 120, 122, 26.6, 0.9, 0),
+  a(463, 'Queijo muçarela', 'fatia', 20, 330, 22.6, 25.2, 3.0),
+  a(461, 'Queijo minas frescal', 'fatia', 30, 264, 17.4, 20.2, 3.2),
+  a(448, 'Iogurte natural integral', 'copo', 170, 51, 4.1, 3.0, 1.9),
+  a(261, 'Manteiga', 'ponta de faca', 5, 726, 0.4, 82.4, 0.1),
+  a(260, 'Azeite de oliva', 'colher de sopa', 8, 884, 0, 100.0, 0),
+  a(182, 'Banana-prata', 'unidade', 70, 98, 1.3, 0.1, 26.0),
+  a(222, 'Maçã', 'unidade', 130, 56, 0.3, 0, 15.2),
+  a(214, 'Laranja', 'unidade', 130, 37, 1.0, 0.1, 8.9),
+  a(225, 'Mamão', 'fatia', 150, 45, 0.8, 0.1, 11.6),
+  a(229, 'Manga', 'metade', 150, 72, 0.4, 0.2, 19.4),
+  a(163, 'Abacate', 'metade pequena', 100, 96, 1.2, 8.4, 6.0),
+  a(235, 'Melancia', 'fatia', 200, 33, 0.9, 0, 8.1),
+  a(164, 'Abacaxi', 'fatia', 75, 48, 0.9, 0.1, 12.3),
+  a(78, 'Alface', 'prato', 40, 11, 1.3, 0.2, 1.7),
+  a(157, 'Tomate', 'unidade', 90, 15, 1.1, 0.2, 3.1),
+  a(109, 'Cenoura cozida', 'colher de sopa', 25, 30, 0.8, 0.2, 6.7),
+  a(100, 'Brócolis cozido', 'ramo', 30, 25, 2.1, 0.5, 4.4),
+  a(116, 'Couve refogada', 'colher de sopa', 20, 90, 1.7, 6.6, 8.7),
+  a(97, 'Beterraba cozida', 'fatia', 12, 32, 1.3, 0.1, 7.2),
+  a(558, 'Amendoim torrado', 'punhado', 30, 606, 22.5, 54.0, 18.7),
+  a(588, 'Castanha-de-caju', 'punhado', 25, 570, 18.5, 46.3, 29.1),
+  a(507, 'Mel', 'colher de sopa', 15, 309, 0, 0, 84.0),
+  a(494, 'Açúcar', 'colher de chá', 5, 387, 0.3, 0, 99.5),
+  // a TACO não traz a energia do leite integral líquido: calculado com 13 g de leite em pó por 100 ml
+  a(459, 'Leite integral', 'copo de 200 ml', 200, 65, 3.3, 3.5, 5.1),
+]
+export const ALIMENTO = new Map(ALIMENTOS.map(x => [x.id, x]))
+
+export type Tipo = 'cafe' | 'almoco' | 'lanche'
+export interface Pronta { nome: string; tipo: Tipo; itens: [id: number, gramas: number][] }
+/** Combinações com o que costuma ter em casa. As quantidades são ponto de partida. */
+export const PRONTAS: Pronta[] = [
+  { nome: 'Ovos com pão e muçarela', tipo: 'cafe', itens: [[488, 150], [53, 100], [463, 20], [182, 70]] },
+  { nome: 'Tapioca com ovo e queijo', tipo: 'cafe', itens: [[551, 80], [488, 100], [463, 40], [225, 150]] },
+  { nome: 'Vitamina de banana com aveia', tipo: 'cafe', itens: [[459, 300], [182, 140], [7, 45], [558, 20]] },
+  { nome: 'Cuscuz com ovo', tipo: 'cafe', itens: [[533, 200], [488, 150], [461, 30], [261, 5]] },
+  { nome: 'Arroz, feijão, frango e salada', tipo: 'almoco', itens: [[3, 200], [561, 150], [410, 130], [260, 8], [157, 90], [78, 40]] },
+  { nome: 'Arroz, feijão, carne e farofa', tipo: 'almoco', itens: [[3, 200], [561, 100], [377, 120], [131, 30], [157, 90]] },
+  { nome: 'Mandioca com carne e salada', tipo: 'almoco', itens: [[129, 250], [371, 130], [260, 8], [157, 90], [78, 40]] },
+  { nome: 'Batata-doce com frango', tipo: 'almoco', itens: [[88, 350], [410, 150], [260, 16], [100, 90]] },
+  { nome: 'Arroz, feijão e ovos', tipo: 'almoco', itens: [[3, 250], [567, 150], [490, 150], [116, 40]] },
+  { nome: 'Macarrão com carne moída', tipo: 'almoco', itens: [[40, 100], [326, 120], [157, 90], [463, 20]] },
+  { nome: 'Iogurte com banana e aveia', tipo: 'lanche', itens: [[448, 340], [182, 70], [7, 45], [507, 15]] },
+  { nome: 'Pão com atum', tipo: 'lanche', itens: [[53, 100], [277, 80], [222, 130]] },
+  { nome: 'Sanduíche de frango e queijo', tipo: 'lanche', itens: [[52, 75], [410, 80], [463, 20], [214, 130]] },
+]

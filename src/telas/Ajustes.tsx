@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { banco } from '../lib/banco'
 import { DIAS, hoje } from '../lib/datas'
-import { chave, mudarPerfil, sincronizarAgora, usePerfil, useSync } from '../lib/uso'
+import { chave, mudarPerfil, numero, sincronizarAgora, usePerfil, useSync } from '../lib/uso'
 
 export function Ajustes() {
   const perfil = usePerfil(), sync = useSync(), [t, setT] = useState(''), [tem, setTem] = useState(!!chave.ler())
@@ -28,6 +28,9 @@ export function Ajustes() {
           <button disabled={!t.trim()}>Conectar</button>
         </form>
       )}
+      <h2>Seus dados</h2>
+      <div className="campos">{([['alturaCm', 'Altura (cm)', 100, 230], ['idade', 'Idade', 18, 100], ['pesoInicialKg', 'Peso inicial (kg)', 30, 250], ['pesoMetaKg', 'Meta (kg)', 30, 250]] as const).map(([k, r, a, b]) =>
+        <label key={k}>{r}<input key={perfil[k]} inputMode="decimal" defaultValue={perfil[k]?.toLocaleString('pt-BR') ?? ''} onBlur={e => { const v = numero(e.target.value); if (v >= a && v <= b) { if (v !== perfil[k]) mudarPerfil({ [k]: v }) } else e.target.value = perfil[k]?.toLocaleString('pt-BR') ?? '' }} /></label>)}</div>
       <h2>Futebol</h2>
       <label className="filtro">Dia do jogo<select value={perfil.diaJogo ?? ''} onChange={e => mudarPerfil({ diaJogo: e.target.value === '' ? null : +e.target.value })}><option value="">Sem dia fixo</option>{DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
       <p className="nota">Vale a partir de 1º de fevereiro. A semana se reorganiza para deixar as pernas a 48 h do jogo.</p>

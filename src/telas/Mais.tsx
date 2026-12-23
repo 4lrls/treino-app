@@ -1,0 +1,5 @@
+import { ESTUDOS, SEM_ESTUDO } from '../data/estudos'
+export const Mais = () => <><header className="topo"><h1>Mais</h1></header><ul className="lista grandes">{[['exercicios', 'Exercícios', 'animações, aquecimento e alongamento'], ['coach', 'Coach', 'análise e ajustes'], ['ciencia', 'Ciência', 'estudos usados no plano'], ['ajustes', 'Ajustes', 'sincronização, futebol e seus dados']].map(([r, n, d]) => <li key={r}><a href={`#/${r}`}>{n}<small>{d}</small></a></li>)}</ul></>
+export const Ciencia = () => <><header className="topo"><h1>Ciência</h1><p>O que os estudos dizem e onde isso entra no plano. Escrito a partir dos resumos publicados, não dos artigos completos.</p></header>
+  {ESTUDOS.map(e => <section key={e.tema} className="estudo"><h2>{e.tema}</h2><p>{e.achado}</p><p><b>No app:</b> {e.noApp}</p>{e.cautela && <p className="nota">Cautela: {e.cautela}</p>}<a href={e.url} target="_blank" rel="noreferrer">{e.fonte}</a></section>)}
+  <section><h2>Sem estudo direto por trás</h2><p>Estes pontos são práticos e podem mudar conforme seus resultados:</p><ul>{SEM_ESTUDO.map(s => <li key={s}>{s}</li>)}</ul></section></>
